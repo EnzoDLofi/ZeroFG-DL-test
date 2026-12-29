@@ -13071,14 +13071,6 @@ struct ZeroFGIndependentPresenter::Impl {
     const uint32_t live_late_salvage = CountLiveLateSyntheticSalvage();
     late_salvage_high_water =
         std::max(late_salvage_high_water, live_late_salvage);
-    pipeline_snapshot_logical_total.store(CountLogicalOutputs(),
-                                          std::memory_order_relaxed);
-    pipeline_snapshot_logical_real.store(
-        CountLogicalOutputs(CandidateKind::kReal),
-        std::memory_order_relaxed);
-    pipeline_snapshot_logical_synthetic.store(
-        CountLogicalOutputs(CandidateKind::kSynthetic),
-        std::memory_order_relaxed);
     pipeline_snapshot_logical_high_water.store(logical_output_high_water,
                                                std::memory_order_relaxed);
     pipeline_snapshot_generation_jobs.store(CountGenerationJobs(),
@@ -13096,11 +13088,20 @@ struct ZeroFGIndependentPresenter::Impl {
     uint32_t pending_uncommitted_real = 0;
     uint32_t pending_real_with_nominal_commitment = 0;
     uint32_t committed_real = 0;
+    uint32_t logical_total = 0;
+    uint32_t logical_real = 0;
+    uint32_t logical_synthetic = 0;
     const LogicalOutput* first_live_real = nullptr;
     const LogicalOutput* last_live_real = nullptr;
     for (const LogicalOutput& logical : logical_outputs) {
       if (logical.state == LogicalOutputState::kFree) {
         continue;
+      }
+      ++logical_total;
+      if (logical.candidate.kind == CandidateKind::kReal) {
+        ++logical_real;
+      } else if (logical.candidate.kind == CandidateKind::kSynthetic) {
+        ++logical_synthetic;
       }
       ++logical_states[size_t(logical.candidate.kind)]
                       [size_t(logical.state)];
@@ -13135,6 +13136,12 @@ struct ZeroFGIndependentPresenter::Impl {
         }
       }
     }
+    pipeline_snapshot_logical_total.store(logical_total,
+                                          std::memory_order_relaxed);
+    pipeline_snapshot_logical_real.store(logical_real,
+                                         std::memory_order_relaxed);
+    pipeline_snapshot_logical_synthetic.store(logical_synthetic,
+                                              std::memory_order_relaxed);
     future_real_commitment_high_water =
         std::max(future_real_commitment_high_water,
                  live_future_real_commitments);
