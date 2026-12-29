@@ -17594,9 +17594,10 @@ struct ZeroFGIndependentPresenter::Impl {
         std::max(pool_high_water_residency, CountUsedSlots());
     pool_high_water_final_output =
         std::max(pool_high_water_final_output, CountUsedFinalOutputs());
+    const uint32_t logical_synthetic_count =
+        CountLogicalOutputs(CandidateKind::kSynthetic);
     pool_high_water_logical_synthetic =
-        std::max(pool_high_water_logical_synthetic,
-                 CountLogicalOutputs(CandidateKind::kSynthetic));
+        std::max(pool_high_water_logical_synthetic, logical_synthetic_count);
     if (CountSyntheticProductionFrontier() >= kLogicalSyntheticCapacity &&
         !CountSyntheticBackingOwned() && !CountGenerationJobs()) {
       // Admitted S obligations fill the frontier while no physical backing is
@@ -17605,8 +17606,7 @@ struct ZeroFGIndependentPresenter::Impl {
       ++frontier_saturated_backing_idle_total;
     }
     logical_synthetic_ticket_high_water =
-        std::max(logical_synthetic_ticket_high_water,
-                 CountLogicalOutputs(CandidateKind::kSynthetic));
+        std::max(logical_synthetic_ticket_high_water, logical_synthetic_count);
     const uint32_t synthetic_egress = CountFinalOutputsOwnedBySynthetic();
     pool_high_water_final_output_synthetic =
         std::max(pool_high_water_final_output_synthetic, synthetic_egress);
